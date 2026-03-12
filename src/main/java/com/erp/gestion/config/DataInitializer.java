@@ -3,6 +3,7 @@ package com.erp.gestion.config;
 import com.erp.gestion.model.User;
 import com.erp.gestion.model.enums.Role;
 import com.erp.gestion.repository.UserRepository;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private void createUserIfNotExists(String username, String password, String email, Role role) {
         if (!userRepository.existsByUsername(username)) {
-            User user = User.builder()
+            @NonNull User user = User.builder()
                     .username(username)
                     .password(passwordEncoder.encode(password))
                     .email(email)

@@ -4,6 +4,7 @@ import com.erp.gestion.dto.request.CommandeRequest;
 import com.erp.gestion.dto.response.CommandeResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface CommandeService {
@@ -17,5 +18,10 @@ public interface CommandeService {
     CommandeResponse valider(Long id);
     CommandeResponse annuler(Long id);
     void delete(Long id);
+    
+    // === Méthodes de statistiques optimisées ===
+    long count();
+    BigDecimal calculateTotalRevenue();
+    List<CommandeResponse> findRecentOrders(int limit);
 }
 

@@ -3,8 +3,12 @@ package com.erp.gestion.controller;
 import com.erp.gestion.service.ClientService;
 import com.erp.gestion.service.ProduitService;
 import com.erp.gestion.service.CommandeService;
+import com.erp.gestion.service.AuthService;
+import com.erp.gestion.repository.UserRepository;
+import com.erp.gestion.dto.request.RegisterRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,11 +29,17 @@ public class ViewController {
     private final ClientService clientService;
     private final ProduitService produitService;
     private final CommandeService commandeService;
+    private final UserRepository userRepository;
+    private final AuthService authService;
 
     @GetMapping("/")
     public String dashboard(Model model, Authentication authentication) {
         if (authentication != null) {
             model.addAttribute("username", authentication.getName());
+            // Ajouter les informations de rôle pour le template
+            boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
+            model.addAttribute("isAdmin", isAdmin);
         }
         
         // Data for stats
@@ -55,12 +65,32 @@ public class ViewController {
         return "login";
     }
 
+    @GetMapping("/ui/register")
+    public String register(Model model) {
+        model.addAttribute("registerRequest", new RegisterRequest());
+        return "register";
+    }
+
+    @PostMapping("/ui/register")
+    public String processRegistration(@ModelAttribute RegisterRequest registerRequest, 
+                                     RedirectAttributes redirectAttributes) {
+        try {
+            authService.register(registerRequest);
+            redirectAttributes.addFlashAttribute("success", "Inscription réussie ! Vous pouvez maintenant vous connecter.");
+            return "redirect:/ui/login";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Erreur lors de l'inscription : " + e.getMessage());
+            return "redirect:/ui/register";
+        }
+    }
+
     @GetMapping("/ui/clients")
     public String listClients(Model model) {
         model.addAttribute("clients", clientService.findAll());
         return "clients";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/clients/nouveau")
     public String nouveauClient(Model model) {
         model.addAttribute("client", new ClientRequest());
@@ -68,6 +98,7 @@ public class ViewController {
         return "clients-form";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/clients/modifier/{id}")
     public String modifierClient(@PathVariable Long id, Model model) {
         model.addAttribute("client", clientService.findById(id));
@@ -76,6 +107,7 @@ public class ViewController {
         return "clients-form";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/ui/clients/enregistrer")
     public String enregistrerClient(@ModelAttribute ClientRequest request, 
                                    @RequestParam(required = false) Long id,
@@ -94,6 +126,7 @@ public class ViewController {
         return "redirect:/ui/clients";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/clients/supprimer/{id}")
     public String supprimerClient(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -111,6 +144,7 @@ public class ViewController {
         return "produits";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/produits/nouveau")
     public String nouveauProduit(Model model) {
         model.addAttribute("produit", new ProduitRequest());
@@ -118,6 +152,7 @@ public class ViewController {
         return "produits-form";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/produits/modifier/{id}")
     public String modifierProduit(@PathVariable Long id, Model model) {
         model.addAttribute("produit", produitService.findById(id));
@@ -126,6 +161,7 @@ public class ViewController {
         return "produits-form";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/ui/produits/enregistrer")
     public String enregistrerProduit(@ModelAttribute ProduitRequest request, 
                                     @RequestParam(required = false) Long id,
@@ -144,6 +180,7 @@ public class ViewController {
         return "redirect:/ui/produits";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/produits/supprimer/{id}")
     public String supprimerProduit(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -161,6 +198,7 @@ public class ViewController {
         return "commandes";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/ui/commandes/nouveau")
     public String nouvelleCommande(Model model) {
         model.addAttribute("clients", clientService.findAll());
@@ -169,6 +207,7 @@ public class ViewController {
         return "commandes-form";
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/ui/commandes/enregistrer")
     public String enregistrerCommande(@ModelAttribute CommandeRequest request, 
                                      RedirectAttributes redirectAttributes) {
@@ -185,5 +224,12 @@ public class ViewController {
     public String detailCommande(@PathVariable Long id, Model model) {
         model.addAttribute("commande", commandeService.findById(id));
         return "commandes-detail";
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/ui/utilisateurs")
+    public String listUtilisateurs(Model model) {
+        model.addAttribute("utilisateurs", userRepository.findAll());
+        return "utilisateurs";
     }
 }

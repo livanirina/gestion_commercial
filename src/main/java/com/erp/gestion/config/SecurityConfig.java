@@ -3,15 +3,14 @@ package com.erp.gestion.config;
 import com.erp.gestion.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
-import org.springframework.security.authentication.*;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.*;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -46,7 +45,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                     .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.FORWARD, jakarta.servlet.DispatcherType.ERROR).permitAll()
                     .requestMatchers("/auth/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                    .requestMatchers("/", "/ui/login", "/ui/css/**", "/ui/js/**").permitAll()
+                    .requestMatchers("/", "/ui/login", "/ui/register", "/ui/css/**", "/ui/js/**").permitAll()
+                    .requestMatchers("/admin/**").hasRole("ADMIN")
+                    .requestMatchers("/user/**").hasAnyRole("ADMIN", "USER")
                     .requestMatchers("/WEB-INF/jsp/**", "/error").permitAll()
                     .anyRequest().authenticated()
                 )
@@ -54,6 +55,17 @@ public class SecurityConfig {
                     .loginPage("/ui/login")
                     .loginProcessingUrl("/ui/login-process")
                     .defaultSuccessUrl("/", true)
+                    .successHandler((request, response, authentication) -> {
+                        // Redirection personnalisée selon le rôle
+                        boolean isAdmin = authentication.getAuthorities().stream()
+                            .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
+                        
+                        if (isAdmin) {
+                            response.sendRedirect("/api/admin/dashboard");
+                        } else {
+                            response.sendRedirect("/api/user/dashboard");
+                        }
+                    })
                     .permitAll()
                 )
                 .logout(logout -> logout

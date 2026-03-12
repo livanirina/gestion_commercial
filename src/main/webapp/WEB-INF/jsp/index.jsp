@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -189,13 +190,23 @@
                 <a href="/api/ui/clients" class="btn btn-outline">Clients</a>
                 <a href="/api/ui/produits" class="btn btn-outline">Produits</a>
                 <a href="/api/ui/commandes" class="btn btn-outline">Commandes</a>
+                <sec:authorize access="hasRole('ADMIN')">
+                    <a href="/api/ui/utilisateurs" class="btn btn-outline">Utilisateurs</a>
+                </sec:authorize>
                 <a href="/api/ui/logout" class="btn btn-outline">Déconnexion</a>
             </nav>
         </header>
 
         <section class="welcome-section animate" style="animation-delay: 0.2s">
             <h1>Bienvenue, <span style="color: var(--primary)">${username != null ? username : 'Utilisateur'}</span></h1>
-            <p style="color: var(--text-muted)">Voici un aperçu de votre activité commerciale aujourd'hui.</p>
+            <c:choose>
+                <c:when test="${isAdmin}">
+                    <p style="color: var(--text-muted)">Tableau de bord Administrateur - Gestion complète du système</p>
+                </c:when>
+                <c:otherwise>
+                    <p style="color: var(--text-muted)">Tableau de bord Utilisateur - Consultation des données commerciales</p>
+                </c:otherwise>
+            </c:choose>
         </section>
 
         <div class="stats-grid">
@@ -211,10 +222,47 @@
                 <div class="label">Chiffre d'Affaires</div>
                 <div class="value" style="color: var(--accent)">${caTotal != null ? caTotal : '0,00'} €</div>
             </div>
+            <c:if test="${isAdmin}">
+                <div class="stat-card animate" style="animation-delay: 0.6s">
+                    <div class="label">Rôle</div>
+                    <div class="value" style="color: var(--primary); font-size: 1.2rem;">ADMIN</div>
+                </div>
+            </c:if>
         </div>
 
-        <section class="recent-section animate" style="animation-delay: 0.6s">
-            <h2 class="section-title">Commandes Récentes</h2>
+        <!-- Section Actions rapides pour les administrateurs -->
+        <c:if test="${isAdmin}">
+            <section class="recent-section animate" style="animation-delay: 0.7s; margin-bottom: 2rem;">
+                <h2 class="section-title">
+                    <i class="fas fa-bolt"></i>
+                    Actions Rapides
+                </h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <a href="/api/ui/clients/nouveau" class="btn btn-primary" style="padding: 1rem; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <i class="fas fa-user-plus"></i>
+                        Nouveau Client
+                    </a>
+                    <a href="/api/ui/produits/nouveau" class="btn btn-primary" style="padding: 1rem; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <i class="fas fa-box"></i>
+                        Nouveau Produit
+                    </a>
+                    <a href="/api/ui/commandes/nouveau" class="btn btn-primary" style="padding: 1rem; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <i class="fas fa-shopping-cart"></i>
+                        Nouvelle Commande
+                    </a>
+                    <a href="/api/ui/register" class="btn btn-secondary" style="padding: 1rem; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                        <i class="fas fa-user-plus"></i>
+                        Nouvel Utilisateur
+                    </a>
+                </div>
+            </section>
+        </c:if>
+
+        <section class="recent-section animate" style="animation-delay: 0.8s">
+            <h2 class="section-title">
+                <i class="fas fa-shopping-cart"></i>
+                Commandes Récentes
+            </h2>
             <table>
                 <thead>
                     <tr>
@@ -222,6 +270,9 @@
                         <th>Client</th>
                         <th>Montant</th>
                         <th>Statut</th>
+                        <c:if test="${isAdmin}">
+                            <th>Actions</th>
+                        </c:if>
                     </tr>
                 </thead>
                 <tbody>
@@ -231,11 +282,18 @@
                             <td>${cmd.clientNomComplet}</td>
                             <td>${cmd.montantTotal} €</td>
                             <td><span class="badge badge-success">${cmd.statut}</span></td>
+                            <c:if test="${isAdmin}">
+                                <td>
+                                    <a href="/api/ui/commandes/${cmd.id}" class="btn btn-sm btn-outline" style="padding: 0.25rem 0.5rem; text-decoration: none;">
+                                        <i class="fas fa-eye"></i> Voir
+                                    </a>
+                                </td>
+                            </c:if>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty recentCommandes}">
                         <tr>
-                            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                            <td colspan="${isAdmin ? '5' : '4'}" style="text-align: center; color: var(--text-muted); padding: 2rem;">
                                 Aucune commande récente à afficher.
                             </td>
                         </tr>

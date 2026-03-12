@@ -16,5 +16,8 @@ public interface ClientService {
     List<ClientResponse> search(String query);
     ClientResponse update(Long id, ClientRequest request);
     void delete(Long id);
+    
+    // === Méthodes de statistiques optimisées ===
+    long count();
 }
 

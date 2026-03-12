@@ -14,11 +14,13 @@ com\erp\gestion\model\User.class
 com\erp\gestion\model\Client.class
 com\erp\gestion\repository\CommandeRepository.class
 com\erp\gestion\dto\response\ProduitResponse$ProduitResponseBuilder.class
+com\erp\gestion\controller\AdminController.class
 com\erp\gestion\service\FactureService.class
 com\erp\gestion\model\enums\Role.class
 com\erp\gestion\service\impl\AuthServiceImpl.class
 com\erp\gestion\dto\response\CommandeResponse$CommandeResponseBuilder.class
 com\erp\gestion\security\JwtAuthenticationFilter.class
+com\erp\gestion\exception\ControllerExceptionHandler.class
 com\erp\gestion\config\AuditConfig.class
 com\erp\gestion\dto\response\FactureResponse.class
 com\erp\gestion\dto\request\ClientRequest.class
@@ -30,6 +32,7 @@ com\erp\gestion\controller\ViewController.class
 com\erp\gestion\dto\response\AuthResponse$AuthResponseBuilder.class
 com\erp\gestion\model\enums\StatutFacture.class
 com\erp\gestion\model\Facture.class
+com\erp\gestion\controller\UserController.class
 com\erp\gestion\security\JwtUtils.class
 com\erp\gestion\model\BaseEntity.class
 com\erp\gestion\model\Produit$ProduitBuilder.class

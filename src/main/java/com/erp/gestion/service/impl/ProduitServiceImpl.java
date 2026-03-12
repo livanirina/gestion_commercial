@@ -7,8 +7,11 @@ import com.erp.gestion.exception.ResourceNotFoundException;
 import com.erp.gestion.model.Produit;
 import com.erp.gestion.repository.ProduitRepository;
 import com.erp.gestion.service.ProduitService;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,11 +27,11 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional
-    public ProduitResponse create(ProduitRequest request) {
+    public ProduitResponse create(@NonNull ProduitRequest request) {
         if (produitRepository.existsByReference(request.getReference())) {
             throw new BusinessException("Référence produit déjà existante : " + request.getReference());
         }
-        Produit produit = mapToEntity(request);
+        @NonNull Produit produit = mapToEntity(request);
         produit = produitRepository.save(produit);
         log.info("Produit créé : {} ({})", produit.getReference(), produit.getId());
         return mapToResponse(produit);
@@ -36,7 +39,7 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional(readOnly = true)
-    public ProduitResponse findById(Long id) {
+    public ProduitResponse findById(@NonNull Long id) {
         return mapToResponse(getProduitOrThrow(id));
     }
 
@@ -49,7 +52,7 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<ProduitResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+    public Page<ProduitResponse> findAllPaged(@NonNull Pageable pageable) {
         return produitRepository.findAll(pageable)
                 .map(this::mapToResponse);
     }
@@ -70,7 +73,7 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional
-    public ProduitResponse update(Long id, ProduitRequest request) {
+    public ProduitResponse update(@NonNull Long id, @NonNull ProduitRequest request) {
         Produit produit = getProduitOrThrow(id);
 
         produitRepository.findByReference(request.getReference())
@@ -93,20 +96,37 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(@NonNull Long id) {
         getProduitOrThrow(id);
         produitRepository.deleteById(id);
         log.info("Produit supprimé : {}", id);
     }
 
+    // === Méthodes de statistiques optimisées ===
+
+    @Override
+    @Transactional(readOnly = true)
+    public long count() {
+        return produitRepository.count();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProduitResponse> findLowStockProducts(int threshold) {
+        return produitRepository.findByStockDisponibleLessThanEqual(threshold)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-    private Produit getProduitOrThrow(Long id) {
+    private Produit getProduitOrThrow(@NonNull Long id) {
         return produitRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produit", id));
     }
 
-    private Produit mapToEntity(ProduitRequest r) {
+    private Produit mapToEntity(@NonNull ProduitRequest r) {
         return Produit.builder()
                 .reference(r.getReference())
                 .designation(r.getDesignation())
@@ -118,7 +138,7 @@ public class ProduitServiceImpl implements ProduitService {
                 .build();
     }
 
-    public ProduitResponse mapToResponse(Produit p) {
+    public ProduitResponse mapToResponse(@NonNull Produit p) {
         return ProduitResponse.builder()
                 .id(p.getId())
                 .reference(p.getReference())

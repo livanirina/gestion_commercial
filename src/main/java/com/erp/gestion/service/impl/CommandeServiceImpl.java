@@ -11,11 +11,13 @@ import com.erp.gestion.model.enums.StatutCommande;
 import com.erp.gestion.repository.*;
 import com.erp.gestion.service.CommandeService;
 import com.erp.gestion.service.FactureService;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -51,13 +53,13 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional
-    public CommandeResponse create(CommandeRequest request) {
+    public CommandeResponse create(@NonNull CommandeRequest request) {
         // 1. Récupérer le client
-        Client client = clientRepository.findById(request.getClientId())
+        @NonNull Client client = clientRepository.findById(request.getClientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Client", request.getClientId()));
 
         // 2. Créer la commande
-        Commande commande = Commande.builder()
+        @NonNull Commande commande = Commande.builder()
                 .numero("TEMP-" + UUID.randomUUID().toString())
                 .dateCommande(LocalDateTime.now())
                 .statut(StatutCommande.EN_COURS)
@@ -67,7 +69,7 @@ public class CommandeServiceImpl implements CommandeService {
 
         // 3. Construire les lignes (numéro généré après persistance pour utiliser l'ID de séquence)
         for (LigneCommandeRequest ligneReq : request.getLignes()) {
-            Produit produit = produitRepository.findById(ligneReq.getProduitId())
+            @NonNull Produit produit = produitRepository.findById(ligneReq.getProduitId())
                     .orElseThrow(() -> new ResourceNotFoundException("Produit", ligneReq.getProduitId()));
 
             LigneCommande ligne = LigneCommande.builder()
@@ -90,7 +92,7 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional(readOnly = true)
-    public CommandeResponse findById(Long id) {
+    public CommandeResponse findById(@NonNull Long id) {
         return mapToResponse(getCommandeOrThrow(id));
     }
 
@@ -103,7 +105,7 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<CommandeResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+    public org.springframework.data.domain.Page<CommandeResponse> findAllPaged(@NonNull org.springframework.data.domain.Pageable pageable) {
         return commandeRepository.findAll(pageable)
                 .map(this::mapToResponse);
     }
@@ -127,7 +129,7 @@ public class CommandeServiceImpl implements CommandeService {
      */
     @Override
     @Transactional
-    public CommandeResponse valider(Long id) {
+    public CommandeResponse valider(@NonNull Long id) {
         Commande commande = commandeRepository.findByIdWithLignes(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Commande", id));
 
@@ -184,7 +186,7 @@ public class CommandeServiceImpl implements CommandeService {
      */
     @Override
     @Transactional
-    public CommandeResponse annuler(Long id) {
+    public CommandeResponse annuler(@NonNull Long id) {
         Commande commande = commandeRepository.findByIdWithLignes(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Commande", id));
 
@@ -224,33 +226,50 @@ public class CommandeServiceImpl implements CommandeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long count() {
+        return commandeRepository.count();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal calculateTotalRevenue() {
+        // Calcul optimisé directement en base de données
+        Double result = commandeRepository.calculateTotalRevenue();
+        return result != null ? BigDecimal.valueOf(result) : BigDecimal.ZERO;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CommandeResponse> findRecentOrders(int limit) {
+        return commandeRepository.findAll(
+                org.springframework.data.domain.PageRequest.of(0, limit, 
+                    org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "dateCommande"))
+            ).stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(@NonNull Long id) {
         Commande commande = getCommandeOrThrow(id);
         if (commande.isValidee()) {
             throw new BusinessException("Impossible de supprimer une commande validée. Annulez-la d'abord.");
         }
-        commandeRepository.deleteById(id);
-        log.info("Commande supprimée : {}", id);
+        commandeRepository.delete(commande);
+        log.info("Commande supprimée : {}", commande.getNumero());
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-    private Commande getCommandeOrThrow(Long id) {
+    private Commande getCommandeOrThrow(@NonNull Long id) {
         return commandeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Commande", id));
     }
 
-    /**
-     * Génère un numéro de commande basé sur la clé primaire issue de la séquence DB.
-     * Format : CMD-YYYYMM-{id:04d} — garanti unique et persistant après redémarrage.
-     */
     private String genererNumero(Long id) {
-        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         return "CMD-" + date + "-" + String.format("%04d", id);
     }
 
-    private CommandeResponse mapToResponse(Commande c) {
+    private CommandeResponse mapToResponse(@NonNull Commande c) {
         List<LigneCommandeResponse> lignesDto = c.getLignes().stream()
                 .map(l -> LigneCommandeResponse.builder()
                         .id(l.getId())

@@ -9,6 +9,7 @@ import com.erp.gestion.model.Client;
 import com.erp.gestion.model.enums.StatutFacture;
 import com.erp.gestion.repository.FactureRepository;
 import com.erp.gestion.service.FactureService;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,7 @@ public class FactureServiceImpl implements FactureService {
      */
     @Override
     @Transactional
-    public FactureResponse genererFacture(Commande commande) {
+    public FactureResponse genererFacture(@NonNull Commande commande) {
         if (factureRepository.existsByCommandeId(commande.getId())) {
             throw new BusinessException("Une facture existe déjà pour la commande : " + commande.getNumero());
         }
@@ -58,7 +59,7 @@ public class FactureServiceImpl implements FactureService {
 
     @Override
     @Transactional(readOnly = true)
-    public FactureResponse findById(Long id) {
+    public FactureResponse findById(@NonNull Long id) {
         return mapToResponse(getFactureOrThrow(id));
     }
 
@@ -79,7 +80,7 @@ public class FactureServiceImpl implements FactureService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<FactureResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+    public org.springframework.data.domain.Page<FactureResponse> findAllPaged(@NonNull org.springframework.data.domain.Pageable pageable) {
         return factureRepository.findAll(pageable)
                 .map(this::mapToResponse);
     }
@@ -89,7 +90,7 @@ public class FactureServiceImpl implements FactureService {
      */
     @Override
     @Transactional
-    public FactureResponse marquerPayee(Long id) {
+    public FactureResponse marquerPayee(@NonNull Long id) {
         Facture facture = getFactureOrThrow(id);
 
         if (facture.getStatut() == StatutFacture.PAYEE) {
@@ -111,7 +112,7 @@ public class FactureServiceImpl implements FactureService {
      */
     @Override
     @Transactional
-    public FactureResponse annuler(Long id) {
+    public FactureResponse annuler(@NonNull Long id) {
         Facture facture = getFactureOrThrow(id);
 
         if (facture.getStatut() == StatutFacture.ANNULEE) {
@@ -131,7 +132,7 @@ public class FactureServiceImpl implements FactureService {
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-    private Facture getFactureOrThrow(Long id) {
+    private Facture getFactureOrThrow(@NonNull Long id) {
         return factureRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Facture", id));
     }

@@ -40,4 +40,9 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Produit p WHERE p.id IN :ids")
     List<Produit> findAllByIdWithLock(@Param("ids") List<Long> ids);
+
+    /**
+     * Produits avec stock inférieur ou égal au seuil spécifié.
+     */
+    List<Produit> findByStockDisponibleLessThanEqual(int threshold);
 }

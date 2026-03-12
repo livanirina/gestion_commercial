@@ -17,5 +17,9 @@ public interface ProduitService {
     List<ProduitResponse> findSousSeuilStock();
     ProduitResponse update(Long id, ProduitRequest request);
     void delete(Long id);
+    
+    // === Méthodes de statistiques optimisées ===
+    long count();
+    List<ProduitResponse> findLowStockProducts(int threshold);
 }
 

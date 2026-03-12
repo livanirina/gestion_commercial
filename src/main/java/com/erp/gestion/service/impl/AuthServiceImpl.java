@@ -4,10 +4,13 @@ import com.erp.gestion.dto.request.LoginRequest;
 import com.erp.gestion.dto.request.RegisterRequest;
 import com.erp.gestion.dto.response.AuthResponse;
 import com.erp.gestion.exception.BusinessException;
+import com.erp.gestion.exception.ResourceNotFoundException;
 import com.erp.gestion.model.User;
+import com.erp.gestion.model.enums.Role;
 import com.erp.gestion.repository.UserRepository;
 import com.erp.gestion.security.JwtUtils;
 import com.erp.gestion.service.AuthService;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.*;
@@ -55,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("Email déjà utilisé : " + request.getEmail());
         }
 
-        User user = User.builder()
+        @NonNull User user = User.builder()
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .email(request.getEmail())
@@ -73,5 +76,18 @@ public class AuthServiceImpl implements AuthService {
                 .role(user.getRole().name())
                 .type("Bearer")
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void promoteUser(Long userId, Role newRole) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", userId));
+        
+        Role oldRole = user.getRole();
+        user.setRole(newRole);
+        userRepository.save(user);
+        
+        log.info("User '{}' promoted from {} to {}", user.getUsername(), oldRole, newRole);
     }
 }

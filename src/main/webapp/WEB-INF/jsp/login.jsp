@@ -113,6 +113,13 @@
             </div>
             <button type="submit" class="btn-login">Se connecter</button>
         </form>
+        
+        <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+            <p style="color: var(--text-muted); margin-bottom: 0.5rem;">Pas encore de compte ?</p>
+            <a href="/api/ui/register" style="color: var(--primary); text-decoration: none; font-weight: 600;">
+                Créer un compte
+            </a>
+        </div>
     </div>
 </body>
 </html>

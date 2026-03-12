@@ -73,6 +73,13 @@ public class Commande extends BaseEntity {
     @Column(length = 500)
     private String commentaire;
 
+    /**
+     * Utilisateur qui a créé la commande
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_user_id")
+    private User createdByUser;
+
     // ─── Méthodes métier ────────────────────────────────────────────────────────
 
     /**

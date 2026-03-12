@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="sec" uri="http://www.springframework.org/security/tags" %>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -33,8 +34,13 @@
                 <a href="/api/ui/clients" class="btn btn-outline">Clients</a>
                 <a href="/api/ui/produits" class="btn btn-outline" style="border-color: var(--primary); color: var(--primary);">Produits</a>
                 <a href="/api/ui/commandes" class="btn btn-outline">Commandes</a>
+                <sec:authorize access="hasRole('ADMIN')">
+                    <a href="/api/ui/utilisateurs" class="btn btn-outline">Utilisateurs</a>
+                </sec:authorize>
                 <a href="/api/ui/logout" class="btn btn-outline">Déconnexion</a>
-                <a href="/api/ui/produits/nouveau" class="btn btn-primary" style="margin-left: 1rem;">+ Nouveau</a>
+                <sec:authorize access="hasRole('ADMIN')">
+                    <a href="/api/ui/produits/nouveau" class="btn btn-primary" style="margin-left: 1rem;">+ Nouveau</a>
+                </sec:authorize>
             </nav>
         </header>
 
@@ -52,7 +58,9 @@
                         <th>Désignation</th>
                         <th>Prix Unitaire</th>
                         <th>Stock Actuel</th>
-                        <th>Actions</th>
+                        <sec:authorize access="hasRole('ADMIN')">
+                            <th>Actions</th>
+                        </sec:authorize>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,10 +70,12 @@
                             <td>${prod.designation}</td>
                             <td>${prod.prixUnitaire} €</td>
                             <td class="${prod.stockAlerte ? 'stock-low' : ''}">${prod.stockDisponible}</td>
-                            <td style="display: flex; gap: 0.5rem;">
-                                <a href="/api/ui/produits/modifier/${prod.id}" class="btn-sm" style="color: var(--primary); text-decoration: none;">Modifier</a>
-                                <a href="/api/ui/produits/supprimer/${prod.id}" class="btn-sm" style="color: #ef4444; text-decoration: none;" onclick="return confirm('Supprimer ce produit ?')">Supprimer</a>
-                            </td>
+                            <sec:authorize access="hasRole('ADMIN')">
+                                <td style="display: flex; gap: 0.5rem;">
+                                    <a href="/api/ui/produits/modifier/${prod.id}" class="btn-sm" style="color: var(--primary); text-decoration: none;">Modifier</a>
+                                    <a href="/api/ui/produits/supprimer/${prod.id}" class="btn-sm" style="color: #ef4444; text-decoration: none;" onclick="return confirm('Supprimer ce produit ?')">Supprimer</a>
+                                </td>
+                            </sec:authorize>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty produits}">

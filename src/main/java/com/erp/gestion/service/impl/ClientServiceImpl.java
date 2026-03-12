@@ -8,6 +8,7 @@ import com.erp.gestion.model.Client;
 import com.erp.gestion.repository.ClientRepository;
 import com.erp.gestion.repository.CommandeRepository;
 import com.erp.gestion.service.ClientService;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,12 +27,12 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional
-    public ClientResponse create(ClientRequest request) {
+    public ClientResponse create(@NonNull ClientRequest request) {
         if (clientRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException("Email déjà utilisé par un autre client : " + request.getEmail());
         }
 
-        Client client = mapToEntity(request);
+        @NonNull Client client = mapToEntity(request);
         client = clientRepository.save(client);
         log.info("Client créé avec l'id : {}", client.getId());
         return mapToResponse(client);
@@ -39,7 +40,7 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional(readOnly = true)
-    public ClientResponse findById(Long id) {
+    public ClientResponse findById(@NonNull Long id) {
         Client client = getClientOrThrow(id);
         return mapToResponse(client);
     }
@@ -55,7 +56,7 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<ClientResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+    public org.springframework.data.domain.Page<ClientResponse> findAllPaged(@NonNull org.springframework.data.domain.Pageable pageable) {
         return clientRepository.findAll(pageable)
                 .map(this::mapToResponse);
     }
@@ -71,14 +72,13 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional
-    public ClientResponse update(Long id, ClientRequest request) {
+    public ClientResponse update(@NonNull Long id, @NonNull ClientRequest request) {
         Client client = getClientOrThrow(id);
 
-        // Vérifier l'unicité de l'email (en excluant le client lui-même)
         clientRepository.findByEmail(request.getEmail())
                 .ifPresent(existing -> {
                     if (!existing.getId().equals(id)) {
-                        throw new BusinessException("Email déjà utilisé : " + request.getEmail());
+                        throw new BusinessException("Email déjà utilisé par un autre client : " + request.getEmail());
                     }
                 });
 
@@ -90,14 +90,12 @@ public class ClientServiceImpl implements ClientService {
         client.setVille(request.getVille());
         client.setCodePostal(request.getCodePostal());
 
-        client = clientRepository.save(client);
-        log.info("Client mis à jour : {}", id);
-        return mapToResponse(client);
+        return mapToResponse(clientRepository.save(client));
     }
 
     @Override
     @Transactional
-    public void delete(Long id) {
+    public void delete(@NonNull Long id) {
         getClientOrThrow(id);
 
         // ── Règle : impossible de supprimer un client ayant des commandes ──────────
@@ -111,14 +109,22 @@ public class ClientServiceImpl implements ClientService {
         log.info("Client supprimé : {}", id);
     }
 
+    // === Méthodes de statistiques optimisées ===
+
+    @Override
+    @Transactional(readOnly = true)
+    public long count() {
+        return clientRepository.count();
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-    private Client getClientOrThrow(Long id) {
+    private Client getClientOrThrow(@NonNull Long id) {
         return clientRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client", id));
     }
 
-    private Client mapToEntity(ClientRequest req) {
+    private Client mapToEntity(@NonNull ClientRequest req) {
         return Client.builder()
                 .nom(req.getNom())
                 .prenom(req.getPrenom())

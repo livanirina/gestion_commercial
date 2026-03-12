@@ -1,9 +1,11 @@
 package com.erp.gestion.repository;
 
 import com.erp.gestion.model.Commande;
+import com.erp.gestion.model.User;
 import com.erp.gestion.model.enums.StatutCommande;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -36,4 +38,34 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
      * Nombre de commandes par client.
      */
     long countByClientId(Long clientId);
+
+    // === Méthodes pour la gestion par utilisateur ===
+
+    /**
+     * Trouver toutes les commandes créées par un utilisateur spécifique.
+     */
+    List<Commande> findByCreatedByUser(User user);
+
+    /**
+     * Trouver une commande spécifique créée par un utilisateur spécifique.
+     */
+    Optional<Commande> findByIdAndCreatedByUser(Long id, User user);
+
+    /**
+     * Compter les commandes d'un utilisateur
+     */
+    @Query("SELECT COUNT(c) FROM Commande c WHERE c.createdByUser.id = :userId")
+    long countByCreatedByUserId(@Param("userId") Long userId);
+
+    /**
+     * Calculer le chiffre d'affaires total d'un utilisateur
+     */
+    @Query("SELECT COALESCE(SUM(l.prixUnitaire * l.quantite), 0) FROM Commande c JOIN c.lignes l WHERE c.createdByUser.id = :userId AND c.statut = 'VALIDEE'")
+    Double calculateTotalRevenueByCreatedByUserId(@Param("userId") Long userId);
+
+    /**
+     * Calculer le chiffre d'affaires total (toutes commandes validées)
+     */
+    @Query("SELECT COALESCE(SUM(l.prixUnitaire * l.quantite), 0) FROM Commande c JOIN c.lignes l WHERE c.statut = 'VALIDEE'")
+    Double calculateTotalRevenue();
 }
