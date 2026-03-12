@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
@@ -26,11 +25,11 @@ import java.util.stream.Collectors;
 public class FactureServiceImpl implements FactureService {
 
     private final FactureRepository factureRepository;
-    private static final AtomicLong counter = new AtomicLong(1);
 
     /**
      * Génère automatiquement une facture après validation d'une commande.
      * Calcule HT, TVA 20%, TTC.
+     * Le numéro est basé sur l'ID de séquence DB — garanti unique après redémarrage.
      */
     @Override
     @Transactional
@@ -40,13 +39,17 @@ public class FactureServiceImpl implements FactureService {
         }
 
         Facture facture = Facture.builder()
-                .numero(genererNumeroFacture())
+                .numero("TEMP-" + java.util.UUID.randomUUID().toString())
                 .dateEmission(LocalDateTime.now())
                 .statut(StatutFacture.NON_PAYEE)
                 .commande(commande)
                 .build();
 
         facture.calculerMontants(commande.getMontantTotal());
+
+        // Persist first to get the sequence ID, then set the number
+        facture = factureRepository.save(facture);
+        facture.setNumero(genererNumeroFacture(facture.getId()));
         facture = factureRepository.save(facture);
 
         log.info("Facture {} générée pour la commande {}", facture.getNumero(), commande.getNumero());
@@ -64,8 +67,7 @@ public class FactureServiceImpl implements FactureService {
     public FactureResponse findByCommande(Long commandeId) {
         return factureRepository.findByCommandeId(commandeId)
                 .map(this::mapToResponse)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Facture introuvable pour la commande id : " + commandeId));
+                .orElseThrow(() -> new ResourceNotFoundException("Facture", commandeId));  // #11 fix
     }
 
     @Override
@@ -73,6 +75,13 @@ public class FactureServiceImpl implements FactureService {
     public List<FactureResponse> findAll() {
         return factureRepository.findAll()
                 .stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<FactureResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+        return factureRepository.findAll(pageable)
+                .map(this::mapToResponse);
     }
 
     /**
@@ -86,11 +95,37 @@ public class FactureServiceImpl implements FactureService {
         if (facture.getStatut() == StatutFacture.PAYEE) {
             throw new BusinessException("La facture " + facture.getNumero() + " est déjà payée");
         }
+        if (facture.getStatut() == StatutFacture.ANNULEE) {
+            throw new BusinessException("La facture " + facture.getNumero() + " est annulée et ne peut pas être payée");
+        }
 
         facture.marquerPayee();
         facture = factureRepository.save(facture);
 
         log.info("Facture {} marquée payée", facture.getNumero());
+        return mapToResponse(facture);
+    }
+
+    /**
+     * Annule une facture suite à l'annulation de la commande associée. (#8 fix)
+     */
+    @Override
+    @Transactional
+    public FactureResponse annuler(Long id) {
+        Facture facture = getFactureOrThrow(id);
+
+        if (facture.getStatut() == StatutFacture.ANNULEE) {
+            throw new BusinessException("La facture " + facture.getNumero() + " est déjà annulée");
+        }
+        if (facture.getStatut() == StatutFacture.PAYEE) {
+            throw new BusinessException(
+                    "La facture " + facture.getNumero() + " est déjà payée — remboursement manuel requis");
+        }
+
+        facture.setStatut(StatutFacture.ANNULEE);
+        facture = factureRepository.save(facture);
+
+        log.info("Facture {} annulée", facture.getNumero());
         return mapToResponse(facture);
     }
 
@@ -101,9 +136,12 @@ public class FactureServiceImpl implements FactureService {
                 .orElseThrow(() -> new ResourceNotFoundException("Facture", id));
     }
 
-    private String genererNumeroFacture() {
+    /**
+     * Numéro basé sur l'ID de séquence DB — jamais réinitialisé après redémarrage. (#3 fix)
+     */
+    private String genererNumeroFacture(Long id) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        return "FAC-" + date + "-" + String.format("%04d", counter.getAndIncrement());
+        return "FAC-" + date + "-" + String.format("%04d", id);
     }
 
     private FactureResponse mapToResponse(Facture f) {

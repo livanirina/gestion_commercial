@@ -2,8 +2,6 @@ package com.erp.gestion.exception;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
@@ -78,40 +76,6 @@ public class GlobalExceptionHandler {
 
         log.warn("Business rule violation: {}", ex.getMessage());
         return ResponseEntity.badRequest().body(apiError);
-    }
-
-    // ─── Mauvaises credentials ────────────────────────────────────────────────────
-
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiError> handleBadCredentials(
-            BadCredentialsException ex, WebRequest request) {
-
-        ApiError apiError = ApiError.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error("Authentification échouée")
-                .message("Identifiants incorrects")
-                .path(request.getDescription(false))
-                .build();
-
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiError);
-    }
-
-    // ─── Accès refusé ─────────────────────────────────────────────────────────────
-
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiError> handleAccessDenied(
-            AccessDeniedException ex, WebRequest request) {
-
-        ApiError apiError = ApiError.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.FORBIDDEN.value())
-                .error("Accès refusé")
-                .message("Vous n'avez pas les droits nécessaires")
-                .path(request.getDescription(false))
-                .build();
-
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(apiError);
     }
 
     // ─── Erreur générique ─────────────────────────────────────────────────────────

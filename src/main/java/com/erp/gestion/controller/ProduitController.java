@@ -5,6 +5,9 @@ import com.erp.gestion.dto.response.ProduitResponse;
 import com.erp.gestion.service.ProduitService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +26,8 @@ public class ProduitController {
     private final ProduitService produitService;
 
     @GetMapping
-    public ResponseEntity<List<ProduitResponse>> findAll() {
-        return ResponseEntity.ok(produitService.findAll());
+    public ResponseEntity<Page<ProduitResponse>> findAll(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(produitService.findAllPaged(pageable));
     }
 
     @GetMapping("/{id}")

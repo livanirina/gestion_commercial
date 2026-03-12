@@ -23,12 +23,13 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(exclude = {"lignes", "facture"})
+@EqualsAndHashCode(callSuper = false, exclude = {"lignes", "facture"})
 @ToString(exclude = {"lignes", "facture"})
-public class Commande {
+public class Commande extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq_commande_gen")
+    @SequenceGenerator(name = "seq_commande_gen", sequenceName = "seq_commande", allocationSize = 1)
     private Long id;
 
     @Column(nullable = false, unique = true)

@@ -17,9 +17,9 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(exclude = "commandes")
+@EqualsAndHashCode(callSuper = false, exclude = "commandes")
 @ToString(exclude = "commandes")
-public class Client {
+public class Client extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,7 +60,10 @@ public class Client {
      * Relation OneToMany : un client possède plusieurs commandes.
      * Suppression interdite si des commandes existent (vérifiée en service).
      */
-    @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "client",
+               cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+               fetch = FetchType.LAZY)
     @Builder.Default
     private List<Commande> commandes = new ArrayList<>();
+
 }

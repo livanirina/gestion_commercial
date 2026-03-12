@@ -3,7 +3,6 @@ package com.erp.gestion.config;
 import com.erp.gestion.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.*;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -40,31 +39,31 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.disable())
+                // On active les sessions pour la partie JSP
                 .sessionManagement(session ->
-                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                    session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
                 .authorizeHttpRequests(auth -> auth
-                    // ─── Endpoints publics ─────────────────────────────────────
-                    .requestMatchers("/auth/**").permitAll()
-                    .requestMatchers("/h2-console/**").permitAll()
-                    // ─── Lecture accessible aux USER et ADMIN ─────────────────
-                    .requestMatchers(HttpMethod.GET, "/clients/**").hasAnyRole("USER", "ADMIN")
-                    .requestMatchers(HttpMethod.GET, "/produits/**").hasAnyRole("USER", "ADMIN")
-                    .requestMatchers(HttpMethod.GET, "/commandes/**").hasAnyRole("USER", "ADMIN")
-                    .requestMatchers(HttpMethod.GET, "/factures/**").hasAnyRole("USER", "ADMIN")
-                    // ─── Écriture accessible aux ADMIN uniquement ──────────────
-                    .requestMatchers("/clients/**").hasRole("ADMIN")
-                    .requestMatchers("/produits/**").hasRole("ADMIN")
-                    // ─── Commandes et factures : USER peut créer/valider ───────
-                    .requestMatchers("/commandes/**").hasAnyRole("USER", "ADMIN")
-                    .requestMatchers("/factures/**").hasAnyRole("USER", "ADMIN")
-                    // ─── Tout le reste : authentifié ───────────────────────────
+                    .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.FORWARD, jakarta.servlet.DispatcherType.ERROR).permitAll()
+                    .requestMatchers("/auth/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                    .requestMatchers("/", "/ui/login", "/ui/css/**", "/ui/js/**").permitAll()
+                    .requestMatchers("/WEB-INF/jsp/**", "/error").permitAll()
                     .anyRequest().authenticated()
+                )
+                .formLogin(form -> form
+                    .loginPage("/ui/login")
+                    .loginProcessingUrl("/ui/login-process")
+                    .defaultSuccessUrl("/", true)
+                    .permitAll()
+                )
+                .logout(logout -> logout
+                    .logoutUrl("/ui/logout")
+                    .logoutSuccessUrl("/ui/login?logout")
+                    .permitAll()
                 )
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                // Nécessaire pour H2 console (frames)
-                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()))
+                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .build();
     }
 

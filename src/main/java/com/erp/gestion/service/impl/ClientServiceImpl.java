@@ -55,6 +55,13 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ClientResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+        return clientRepository.findAll(pageable)
+                .map(this::mapToResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ClientResponse> search(String query) {
         return clientRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(query, query)
                 .stream()

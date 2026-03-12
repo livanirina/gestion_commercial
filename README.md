@@ -104,7 +104,7 @@ Client (1) ──────────────── (N) Commande
 ```bash
 mvn spring-boot:run
 ```
-Application disponible sur : `http://localhost:8080/api`
+Application disponible sur : `http://localhost:8081/api`
 
 ### 3. Comptes par défaut
 | Utilisateur | Mot de passe | Rôle       |
@@ -113,7 +113,7 @@ Application disponible sur : `http://localhost:8080/api`
 | `user`      | `user123`   | ROLE_USER  |
 
 ### 4. Console H2 (développement)
-URL : `http://localhost:8080/api/h2-console`  
+URL : `http://localhost:8081/api/h2-console`  
 JDBC URL : `jdbc:h2:mem:erp_db`
 
 ---
@@ -177,7 +177,7 @@ PATCH  /api/factures/{id}/payer             → Marquer payée [ADMIN]
 
 ### Connexion
 ```bash
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:8081/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "admin123"}'
 ```

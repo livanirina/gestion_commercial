@@ -39,4 +39,17 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
+
+    /**
+     * Déconnexion (côté serveur, redirection simple).
+     * GET /api/auth/logout
+     */
+    @GetMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        // En stateless JWT, le logout se fait côté client par suppression du token.
+        // Ici on retourne une réponse OK pour éviter le 500.
+        return ResponseEntity.status(HttpStatus.SEE_OTHER)
+                .header(HttpHeaders.LOCATION, "/api/ui/login")
+                .build();
+    }
 }

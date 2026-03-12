@@ -1,0 +1,189 @@
+package com.erp.gestion.controller;
+
+import com.erp.gestion.service.ClientService;
+import com.erp.gestion.service.ProduitService;
+import com.erp.gestion.service.CommandeService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.erp.gestion.dto.request.ClientRequest;
+import com.erp.gestion.dto.request.ProduitRequest;
+import com.erp.gestion.dto.request.CommandeRequest;
+
+import java.math.BigDecimal;
+import java.util.stream.Collectors;
+
+@Controller
+@RequiredArgsConstructor
+public class ViewController {
+
+    private final ClientService clientService;
+    private final ProduitService produitService;
+    private final CommandeService commandeService;
+
+    @GetMapping("/")
+    public String dashboard(Model model, Authentication authentication) {
+        if (authentication != null) {
+            model.addAttribute("username", authentication.getName());
+        }
+        
+        // Data for stats
+        model.addAttribute("totalClients", clientService.findAll().size());
+        model.addAttribute("totalProduits", produitService.findAll().size());
+        
+        // Simple CA calcul (total of all validated commandes)
+        BigDecimal ca = commandeService.findAll().stream()
+                .map(c -> c.getMontantTotal())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        model.addAttribute("caTotal", ca);
+        
+        // Recent commandes
+        model.addAttribute("recentCommandes", commandeService.findAll().stream()
+                .limit(5)
+                .collect(Collectors.toList()));
+
+        return "index";
+    }
+
+    @GetMapping("/ui/login")
+    public String login() {
+        return "login";
+    }
+
+    @GetMapping("/ui/clients")
+    public String listClients(Model model) {
+        model.addAttribute("clients", clientService.findAll());
+        return "clients";
+    }
+
+    @GetMapping("/ui/clients/nouveau")
+    public String nouveauClient(Model model) {
+        model.addAttribute("client", new ClientRequest());
+        model.addAttribute("isNew", true);
+        return "clients-form";
+    }
+
+    @GetMapping("/ui/clients/modifier/{id}")
+    public String modifierClient(@PathVariable Long id, Model model) {
+        model.addAttribute("client", clientService.findById(id));
+        model.addAttribute("clientId", id);
+        model.addAttribute("isNew", false);
+        return "clients-form";
+    }
+
+    @PostMapping("/ui/clients/enregistrer")
+    public String enregistrerClient(@ModelAttribute ClientRequest request, 
+                                   @RequestParam(required = false) Long id,
+                                   RedirectAttributes redirectAttributes) {
+        try {
+            if (id == null) {
+                clientService.create(request);
+                redirectAttributes.addFlashAttribute("success", "Client créé avec succès !");
+            } else {
+                clientService.update(id, request);
+                redirectAttributes.addFlashAttribute("success", "Client mis à jour !");
+            }
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Erreur : " + e.getMessage());
+        }
+        return "redirect:/ui/clients";
+    }
+
+    @GetMapping("/ui/clients/supprimer/{id}")
+    public String supprimerClient(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            clientService.delete(id);
+            redirectAttributes.addFlashAttribute("success", "Client supprimé !");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Impossible de supprimer le client : " + e.getMessage());
+        }
+        return "redirect:/ui/clients";
+    }
+
+    @GetMapping("/ui/produits")
+    public String listProduits(Model model) {
+        model.addAttribute("produits", produitService.findAll());
+        return "produits";
+    }
+
+    @GetMapping("/ui/produits/nouveau")
+    public String nouveauProduit(Model model) {
+        model.addAttribute("produit", new ProduitRequest());
+        model.addAttribute("isNew", true);
+        return "produits-form";
+    }
+
+    @GetMapping("/ui/produits/modifier/{id}")
+    public String modifierProduit(@PathVariable Long id, Model model) {
+        model.addAttribute("produit", produitService.findById(id));
+        model.addAttribute("produitId", id);
+        model.addAttribute("isNew", false);
+        return "produits-form";
+    }
+
+    @PostMapping("/ui/produits/enregistrer")
+    public String enregistrerProduit(@ModelAttribute ProduitRequest request, 
+                                    @RequestParam(required = false) Long id,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            if (id == null) {
+                produitService.create(request);
+                redirectAttributes.addFlashAttribute("success", "Produit ajouté au catalogue !");
+            } else {
+                produitService.update(id, request);
+                redirectAttributes.addFlashAttribute("success", "Produit mis à jour !");
+            }
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Erreur : " + e.getMessage());
+        }
+        return "redirect:/ui/produits";
+    }
+
+    @GetMapping("/ui/produits/supprimer/{id}")
+    public String supprimerProduit(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            produitService.delete(id);
+            redirectAttributes.addFlashAttribute("success", "Produit supprimé !");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Erreur lors de la suppression : " + e.getMessage());
+        }
+        return "redirect:/ui/produits";
+    }
+
+    @GetMapping("/ui/commandes")
+    public String listCommandes(Model model) {
+        model.addAttribute("commandes", commandeService.findAll());
+        return "commandes";
+    }
+
+    @GetMapping("/ui/commandes/nouveau")
+    public String nouvelleCommande(Model model) {
+        model.addAttribute("clients", clientService.findAll());
+        model.addAttribute("produits", produitService.findAll());
+        model.addAttribute("commande", new CommandeRequest());
+        return "commandes-form";
+    }
+
+    @PostMapping("/ui/commandes/enregistrer")
+    public String enregistrerCommande(@ModelAttribute CommandeRequest request, 
+                                     RedirectAttributes redirectAttributes) {
+        try {
+            commandeService.create(request);
+            redirectAttributes.addFlashAttribute("success", "Commande enregistrée avec succès !");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Erreur lors de la commande : " + e.getMessage());
+        }
+        return "redirect:/ui/commandes";
+    }
+
+    @GetMapping("/ui/commandes/{id}")
+    public String detailCommande(@PathVariable Long id, Model model) {
+        model.addAttribute("commande", commandeService.findById(id));
+        return "commandes-detail";
+    }
+}

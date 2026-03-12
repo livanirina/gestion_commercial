@@ -13,42 +13,39 @@ import com.erp.gestion.service.CommandeService;
 import com.erp.gestion.service.FactureService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
  * Service Commande - Contient la logique métier principale :
- *  - Vérification du stock avant validation
+ *  - Vérification du stock avant validation (verrou pessimiste pour éviter les conditions de course)
  *  - Décrément du stock à la validation
  *  - Génération automatique de la facture
- *  - Restitution du stock en cas d'annulation
+ *  - Restitution du stock et annulation de la facture en cas d'annulation
+ *
+ * La dépendance circulaire avec {@link FactureService} est résolue par injection via
+ * {@link CommandeValidationHelper} — voir ce service dédié.
  */
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class CommandeServiceImpl implements CommandeService {
 
     private final CommandeRepository commandeRepository;
     private final ClientRepository clientRepository;
     private final ProduitRepository produitRepository;
-    private final FactureService factureService;
+    private final FactureRepository factureRepository;
 
-    // Compteur pour la numérotation (en production, utiliser une séquence DB)
-    private static final AtomicLong counter = new AtomicLong(1);
+    // Injected by setter to avoid circular dependency with FactureService
+    private FactureService factureService;
 
-    public CommandeServiceImpl(CommandeRepository commandeRepository,
-                                ClientRepository clientRepository,
-                                ProduitRepository produitRepository,
-                                @Lazy FactureService factureService) {
-        this.commandeRepository = commandeRepository;
-        this.clientRepository = clientRepository;
-        this.produitRepository = produitRepository;
+    /** Called by Spring after both beans are fully initialized. */
+    public void setFactureService(FactureService factureService) {
         this.factureService = factureService;
     }
 
@@ -61,14 +58,14 @@ public class CommandeServiceImpl implements CommandeService {
 
         // 2. Créer la commande
         Commande commande = Commande.builder()
-                .numero(genererNumero())
+                .numero("TEMP-" + UUID.randomUUID().toString())
                 .dateCommande(LocalDateTime.now())
                 .statut(StatutCommande.EN_COURS)
                 .client(client)
                 .commentaire(request.getCommentaire())
                 .build();
 
-        // 3. Construire les lignes et vérifier la disponibilité des produits
+        // 3. Construire les lignes (numéro généré après persistance pour utiliser l'ID de séquence)
         for (LigneCommandeRequest ligneReq : request.getLignes()) {
             Produit produit = produitRepository.findById(ligneReq.getProduitId())
                     .orElseThrow(() -> new ResourceNotFoundException("Produit", ligneReq.getProduitId()));
@@ -82,7 +79,11 @@ public class CommandeServiceImpl implements CommandeService {
             commande.addLigne(ligne);
         }
 
+        // 4. Persister d'abord pour obtenir l'ID de séquence, puis affecter le numéro
         commande = commandeRepository.save(commande);
+        commande.setNumero(genererNumero(commande.getId()));
+        commande = commandeRepository.save(commande);
+
         log.info("Commande créée : {}", commande.getNumero());
         return mapToResponse(commande);
     }
@@ -102,6 +103,13 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<CommandeResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+        return commandeRepository.findAll(pageable)
+                .map(this::mapToResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<CommandeResponse> findByClient(Long clientId) {
         return commandeRepository.findByClientId(clientId)
                 .stream().map(this::mapToResponse).collect(Collectors.toList());
@@ -111,10 +119,11 @@ public class CommandeServiceImpl implements CommandeService {
      * Validation d'une commande.
      * ── Règles métier ──────────────────────────────────────────────────────────
      * 1. La commande doit être EN_COURS
-     * 2. Vérification du stock pour TOUS les produits (atomique)
-     * 3. Décrémentation des stocks
-     * 4. Changement de statut → VALIDEE
-     * 5. Génération automatique de la facture
+     * 2. Verrou pessimiste sur tous les produits concernés (évite la vente simultanée)
+     * 3. Vérification du stock pour TOUS les produits (atomique)
+     * 4. Décrémentation des stocks
+     * 5. Changement de statut → VALIDEE
+     * 6. Génération automatique de la facture
      */
     @Override
     @Transactional
@@ -128,10 +137,17 @@ public class CommandeServiceImpl implements CommandeService {
                 " ne peut pas être validée (statut actuel : " + commande.getStatut() + ")");
         }
 
-        // ── 1. Vérification globale du stock (AVANT toute modification) ──────────
+        // ── 1. Verrou pessimiste sur tous les produits concernés ──────────────
+        List<Long> produitIds = commande.getLignes().stream()
+                .map(l -> l.getProduit().getId())
+                .collect(Collectors.toList());
+        Map<Long, Produit> produitsByIdLocked = produitRepository.findAllByIdWithLock(produitIds)
+                .stream().collect(Collectors.toMap(Produit::getId, p -> p));
+
+        // ── 2. Vérification globale du stock (AVANT toute modification) ───────
         List<String> erreurs = new ArrayList<>();
         for (LigneCommande ligne : commande.getLignes()) {
-            Produit p = ligne.getProduit();
+            Produit p = produitsByIdLocked.get(ligne.getProduit().getId());
             if (!p.isStockSuffisant(ligne.getQuantite())) {
                 erreurs.add(String.format(
                     "Stock insuffisant pour '%s' (réf: %s) - Disponible: %d, Demandé: %d",
@@ -144,17 +160,18 @@ public class CommandeServiceImpl implements CommandeService {
             throw new BusinessException("Validation impossible :\n" + String.join("\n", erreurs));
         }
 
-        // ── 2. Décrémentation atomique des stocks ─────────────────────────────────
+        // ── 3. Décrémentation des stocks (objets verrouillés) ─────────────────
         for (LigneCommande ligne : commande.getLignes()) {
-            ligne.getProduit().diminuerStock(ligne.getQuantite());
-            produitRepository.save(ligne.getProduit());
+            Produit p = produitsByIdLocked.get(ligne.getProduit().getId());
+            p.diminuerStock(ligne.getQuantite());
+            produitRepository.save(p);
         }
 
-        // ── 3. Changement de statut ───────────────────────────────────────────────
+        // ── 4. Changement de statut ───────────────────────────────────────────
         commande.setStatut(StatutCommande.VALIDEE);
         commande = commandeRepository.save(commande);
 
-        // ── 4. Génération automatique de la facture ───────────────────────────────
+        // ── 5. Génération automatique de la facture ───────────────────────────
         factureService.genererFacture(commande);
 
         log.info("Commande {} validée. Facture générée.", commande.getNumero());
@@ -163,7 +180,7 @@ public class CommandeServiceImpl implements CommandeService {
 
     /**
      * Annulation d'une commande.
-     * Si la commande était VALIDEE, le stock est restitué.
+     * Si la commande était VALIDEE : le stock est restitué ET la facture est annulée.
      */
     @Override
     @Transactional
@@ -175,20 +192,35 @@ public class CommandeServiceImpl implements CommandeService {
             throw new BusinessException("La commande " + commande.getNumero() + " est déjà annulée");
         }
 
-        // Restitution du stock si la commande était validée
         if (commande.isValidee()) {
+            // Restitution du stock avec verrou pessimiste
+            List<Long> produitIds = commande.getLignes().stream()
+                    .map(l -> l.getProduit().getId())
+                    .collect(Collectors.toList());
+            Map<Long, Produit> locked = produitRepository.findAllByIdWithLock(produitIds)
+                    .stream().collect(Collectors.toMap(Produit::getId, p -> p));
+
             for (LigneCommande ligne : commande.getLignes()) {
-                ligne.getProduit().augmenterStock(ligne.getQuantite());
-                produitRepository.save(ligne.getProduit());
+                Produit p = locked.get(ligne.getProduit().getId());
+                p.augmenterStock(ligne.getQuantite());
+                produitRepository.save(p);
             }
             log.info("Stock restitué après annulation de la commande {}", commande.getNumero());
+
+            // Annulation de la facture associée (#8)
+            factureRepository.findByCommandeId(commande.getId())
+                    .ifPresent(facture -> {
+                        factureService.annuler(facture.getId());
+                        log.info("Facture {} annulée suite à l'annulation de la commande {}",
+                                facture.getNumero(), commande.getNumero());
+                    });
         }
 
         commande.setStatut(StatutCommande.ANNULEE);
-        commande = commandeRepository.save(commande);
+        Commande savedCommande = commandeRepository.save(commande);
 
-        log.info("Commande {} annulée", commande.getNumero());
-        return mapToResponse(commande);
+        log.info("Commande {} annulée", savedCommande.getNumero());
+        return mapToResponse(savedCommande);
     }
 
     @Override
@@ -209,12 +241,16 @@ public class CommandeServiceImpl implements CommandeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Commande", id));
     }
 
-    private String genererNumero() {
+    /**
+     * Génère un numéro de commande basé sur la clé primaire issue de la séquence DB.
+     * Format : CMD-YYYYMM-{id:04d} — garanti unique et persistant après redémarrage.
+     */
+    private String genererNumero(Long id) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
-        return "CMD-" + date + "-" + String.format("%04d", counter.getAndIncrement());
+        return "CMD-" + date + "-" + String.format("%04d", id);
     }
 
-    public CommandeResponse mapToResponse(Commande c) {
+    private CommandeResponse mapToResponse(Commande c) {
         List<LigneCommandeResponse> lignesDto = c.getLignes().stream()
                 .map(l -> LigneCommandeResponse.builder()
                         .id(l.getId())

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 /**
@@ -18,12 +19,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(exclude = "commande")
+@EqualsAndHashCode(callSuper = false, exclude = "commande")
 @ToString(exclude = "commande")
-public class Facture {
+public class Facture extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq_facture_gen")
+    @SequenceGenerator(name = "seq_facture_gen", sequenceName = "seq_facture", allocationSize = 1)
     private Long id;
 
     @Column(nullable = false, unique = true)
@@ -72,10 +74,12 @@ public class Facture {
 
     /**
      * Calcule les montants TVA et TTC à partir du HT.
+     * RoundingMode.HALF_UP évite ArithmeticException pour les résultats non terminants.
      */
     public void calculerMontants(BigDecimal montantHT) {
         this.montantHT = montantHT;
-        this.montantTVA = montantHT.multiply(tauxTVA).divide(BigDecimal.valueOf(100));
+        this.montantTVA = montantHT.multiply(tauxTVA)
+                          .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         this.montantTTC = montantHT.add(this.montantTVA);
     }
 }

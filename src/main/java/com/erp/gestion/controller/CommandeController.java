@@ -5,6 +5,9 @@ import com.erp.gestion.dto.response.CommandeResponse;
 import com.erp.gestion.service.CommandeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -36,8 +39,8 @@ public class CommandeController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CommandeResponse>> findAll() {
-        return ResponseEntity.ok(commandeService.findAll());
+    public ResponseEntity<Page<CommandeResponse>> findAll(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(commandeService.findAllPaged(pageable));
     }
 
     @GetMapping("/{id}")

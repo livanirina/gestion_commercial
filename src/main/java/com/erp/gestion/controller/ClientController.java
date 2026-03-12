@@ -5,6 +5,9 @@ import com.erp.gestion.dto.response.ClientResponse;
 import com.erp.gestion.service.ClientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +33,8 @@ public class ClientController {
     private final ClientService clientService;
 
     @GetMapping
-    public ResponseEntity<List<ClientResponse>> findAll() {
-        return ResponseEntity.ok(clientService.findAll());
+    public ResponseEntity<Page<ClientResponse>> findAll(@PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(clientService.findAllPaged(pageable));
     }
 
     @GetMapping("/{id}")

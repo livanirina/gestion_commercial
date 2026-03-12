@@ -49,6 +49,13 @@ public class ProduitServiceImpl implements ProduitService {
 
     @Override
     @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<ProduitResponse> findAllPaged(org.springframework.data.domain.Pageable pageable) {
+        return produitRepository.findAll(pageable)
+                .map(this::mapToResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ProduitResponse> search(String query) {
         return produitRepository.findByDesignationContainingIgnoreCase(query)
                 .stream().map(this::mapToResponse).collect(Collectors.toList());
