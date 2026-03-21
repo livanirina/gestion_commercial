@@ -68,7 +68,7 @@ public class FactureServiceImpl implements FactureService {
     public FactureResponse findByCommande(Long commandeId) {
         return factureRepository.findByCommandeId(commandeId)
                 .map(this::mapToResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Facture", commandeId));  // #11 fix
+                .orElseThrow(() -> new ResourceNotFoundException("Facture", commandeId));
     }
 
     @Override
@@ -108,7 +108,7 @@ public class FactureServiceImpl implements FactureService {
     }
 
     /**
-     * Annule une facture suite à l'annulation de la commande associée. (#8 fix)
+     * Annule une facture suite à l'annulation de la commande associée.
      */
     @Override
     @Transactional
@@ -138,7 +138,7 @@ public class FactureServiceImpl implements FactureService {
     }
 
     /**
-     * Numéro basé sur l'ID de séquence DB — jamais réinitialisé après redémarrage. (#3 fix)
+     * Numéro basé sur l'ID de séquence DB — jamais réinitialisé après redémarrage.
      */
     private String genererNumeroFacture(Long id) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));

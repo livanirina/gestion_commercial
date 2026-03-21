@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
  *  - Restitution du stock et annulation de la facture en cas d'annulation
  *
  * La dépendance circulaire avec {@link FactureService} est résolue par injection via
- * {@link CommandeValidationHelper} — voir ce service dédié.
+ * un setter dédié {@link #setFactureService(FactureService)} afin d'éviter la boucle.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,6 +42,7 @@ public class CommandeServiceImpl implements CommandeService {
     private final ClientRepository clientRepository;
     private final ProduitRepository produitRepository;
     private final FactureRepository factureRepository;
+    private final UserRepository userRepository;
 
     // Injected by setter to avoid circular dependency with FactureService
     private FactureService factureService;
@@ -53,18 +54,23 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional
-    public CommandeResponse create(@NonNull CommandeRequest request) {
-        // 1. Récupérer le client
+    public CommandeResponse create(@NonNull CommandeRequest request, @NonNull String username) {
+        // 1. Récupérer l'utilisateur
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "username", username));
+
+        // 2. Récupérer le client
         @NonNull Client client = clientRepository.findById(request.getClientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Client", request.getClientId()));
 
-        // 2. Créer la commande
+        // 3. Créer la commande
         @NonNull Commande commande = Commande.builder()
                 .numero("TEMP-" + UUID.randomUUID().toString())
                 .dateCommande(LocalDateTime.now())
                 .statut(StatutCommande.EN_COURS)
                 .client(client)
                 .commentaire(request.getCommentaire())
+                .createdByUser(user)
                 .build();
 
         // 3. Construire les lignes (numéro généré après persistance pour utiliser l'ID de séquence)
@@ -100,6 +106,15 @@ public class CommandeServiceImpl implements CommandeService {
     @Transactional(readOnly = true)
     public List<CommandeResponse> findAll() {
         return commandeRepository.findAll()
+                .stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CommandeResponse> findAllByUsername(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "username", username));
+        return commandeRepository.findByCreatedByUser(user)
                 .stream().map(this::mapToResponse).collect(Collectors.toList());
     }
 
@@ -233,10 +248,25 @@ public class CommandeServiceImpl implements CommandeService {
 
     @Override
     @Transactional(readOnly = true)
+    public long countByUsername(String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        return user != null ? commandeRepository.countByCreatedByUserId(user.getId()) : 0;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BigDecimal calculateTotalRevenue() {
-        // Calcul optimisé directement en base de données
-        Double result = commandeRepository.calculateTotalRevenue();
-        return result != null ? BigDecimal.valueOf(result) : BigDecimal.ZERO;
+        BigDecimal result = commandeRepository.calculateTotalRevenue();
+        return result != null ? result : BigDecimal.ZERO;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BigDecimal calculateTotalRevenueByUsername(String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return BigDecimal.ZERO;
+        BigDecimal result = commandeRepository.calculateTotalRevenueByCreatedByUserId(user.getId());
+        return result != null ? result : BigDecimal.ZERO;
     }
 
     @Override
@@ -249,11 +279,25 @@ public class CommandeServiceImpl implements CommandeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<CommandeResponse> findRecentOrdersByUsername(int limit, String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return Collections.emptyList();
+        
+        List<Commande> commandes = commandeRepository.findByCreatedByUser(user);
+        return commandes.stream()
+                .sorted(Comparator.comparing(Commande::getDateCommande).reversed())
+                .limit(limit)
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public void delete(@NonNull Long id) {
         Commande commande = getCommandeOrThrow(id);
-        if (commande.isValidee()) {
-            throw new BusinessException("Impossible de supprimer une commande validée. Annulez-la d'abord.");
+        if (!commande.isEnCours()) {
+            throw new BusinessException("Seules les commandes en cours peuvent être supprimées. Annulez-la d'abord si nécessaire.");
         }
         commandeRepository.delete(commande);
         log.info("Commande supprimée : {}", commande.getNumero());

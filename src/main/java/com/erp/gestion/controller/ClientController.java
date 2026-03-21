@@ -26,7 +26,7 @@ import java.util.List;
  * DELETE /{id}       → Supprimer un client   [ADMIN]
  */
 @RestController
-@RequestMapping("/clients")
+@RequestMapping("/api/clients")
 @RequiredArgsConstructor
 public class ClientController {
 

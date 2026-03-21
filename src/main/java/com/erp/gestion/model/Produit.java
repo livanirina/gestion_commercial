@@ -1,5 +1,6 @@
 package com.erp.gestion.model;
 
+import com.erp.gestion.exception.BusinessException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -68,7 +69,8 @@ public class Produit extends BaseEntity {
      */
     public void diminuerStock(int quantite) {
         if (!isStockSuffisant(quantite)) {
-            throw new IllegalStateException(
+            throw new BusinessException(
+                "STOCK_INSUFFISANT",
                 "Stock insuffisant pour le produit : " + designation +
                 ". Disponible : " + stockDisponible + ", Demandé : " + quantite
             );

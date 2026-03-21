@@ -34,6 +34,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.BAD_REQUEST.value())
                 .error("Erreur de validation")
+                .code("VALIDATION_ERROR")
                 .message("Des champs sont invalides")
                 .path(request.getDescription(false))
                 .validationErrors(errors)
@@ -53,6 +54,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.NOT_FOUND.value())
                 .error("Ressource introuvable")
+                .code("NOT_FOUND")
                 .message(ex.getMessage())
                 .path(request.getDescription(false))
                 .build();
@@ -70,6 +72,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.BAD_REQUEST.value())
                 .error("Règle métier violée")
+                .code(ex.getCode())
                 .message(ex.getMessage())
                 .path(request.getDescription(false))
                 .build();
@@ -90,6 +93,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .error("Erreur interne")
+                .code("INTERNAL_ERROR")
                 .message("Une erreur inattendue s'est produite")
                 .path(request.getDescription(false))
                 .build();
@@ -105,6 +109,7 @@ public class GlobalExceptionHandler {
         private LocalDateTime timestamp;
         private int status;
         private String error;
+        private String code;
         private String message;
         private String path;
         private Map<String, String> validationErrors;

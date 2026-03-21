@@ -12,7 +12,6 @@ import com.erp.gestion.dto.request.RegisterRequest;
 import com.erp.gestion.model.enums.Role;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,7 +28,6 @@ import java.math.BigDecimal;
 @Controller
 @RequestMapping("/admin")
 @RequiredArgsConstructor
-@Slf4j
 public class AdminController {
 
     private final ClientService clientService;
@@ -80,11 +78,18 @@ public class AdminController {
 
     @PostMapping("/users/save")
     @PreAuthorize("hasRole('ADMIN')")
-    public String saveUser(@ModelAttribute RegisterRequest request, 
+    public String saveUser(@Valid @ModelAttribute RegisterRequest request,
+                          BindingResult result,
                           RedirectAttributes redirectAttributes) {
+        if (result.hasErrors()) {
+            redirectAttributes.addFlashAttribute("error", "Erreur de validation : " + result.getAllErrors().get(0).getDefaultMessage());
+            return "redirect:/admin/users/new";
+        }
         try {
-            // Forcer le rôle ROLE_USER pour les nouvelles inscriptions
-            request.setRole(Role.ROLE_USER);
+            // Role is chosen by the admin in the form (defaults to ROLE_USER if not provided)
+            if (request.getRole() == null) {
+                request.setRole(Role.ROLE_USER);
+            }
             authService.register(request);
             redirectAttributes.addFlashAttribute("success", "Utilisateur créé avec succès !");
         } catch (Exception e) {
@@ -158,7 +163,7 @@ public class AdminController {
         return "redirect:/admin/clients";
     }
 
-    @GetMapping("/clients/delete/{id}")
+    @PostMapping("/clients/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public String deleteClient(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -215,7 +220,7 @@ public class AdminController {
         return "redirect:/admin/products";
     }
 
-    @GetMapping("/products/delete/{id}")
+    @PostMapping("/products/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public String deleteProduct(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
@@ -294,18 +299,12 @@ public class AdminController {
     @GetMapping("/statistics")
     @PreAuthorize("hasRole('ADMIN')")
     public String statistics(Model model) {
-        // Données pour les graphiques et statistiques détaillées
-        model.addAttribute("totalClients", clientService.findAll().size());
-        model.addAttribute("totalProducts", produitService.findAll().size());
-        model.addAttribute("totalOrders", commandeService.findAll().size());
-        model.addAttribute("totalUsers", userRepository.findAll().size());
-        
-        // CA par mois, par client, etc.
-        BigDecimal caTotal = commandeService.findAll().stream()
-                .map(c -> c.getMontantTotal())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        model.addAttribute("caTotal", caTotal);
-        
+        // Use optimised count/aggregate methods — do NOT load all entities into memory
+        model.addAttribute("totalClients", clientService.count());
+        model.addAttribute("totalProducts", produitService.count());
+        model.addAttribute("totalOrders", commandeService.count());
+        model.addAttribute("totalUsers", userRepository.count());
+        model.addAttribute("caTotal", commandeService.calculateTotalRevenue());
         return "admin/statistics";
     }
 

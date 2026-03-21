@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
  * PATCH  /{id}/annuler → Annuler           [ADMIN]
  */
 @RestController
-@RequestMapping("/factures")
+@RequestMapping("/api/factures")
 @RequiredArgsConstructor
 public class FactureController {
 

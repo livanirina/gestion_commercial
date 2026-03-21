@@ -13,42 +13,47 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.security.Principal;
 
 /**
  * Contrôleur REST - Commandes
  * Base URL : /api/commandes
  *
- * POST   /                    → Créer une commande
- * GET    /                    → Lister toutes les commandes
- * GET    /{id}                → Détail
- * GET    /client/{clientId}   → Commandes d'un client
+ * POST   /                    → Créer une commande                       [ADMIN]
+ * GET    /                    → Lister toutes les commandes              [AUTH]
+ * GET    /{id}                → Détail                                   [AUTH]
+ * GET    /client/{clientId}   → Commandes d'un client                    [AUTH]
  * POST   /{id}/valider        → Valider (vérifie stock, génère facture)  [ADMIN]
- * POST   /{id}/annuler        → Annuler (restitue le stock si VALIDEE)
+ * POST   /{id}/annuler        → Annuler (restitue le stock si VALIDEE)   [ADMIN]
  * DELETE /{id}                → Supprimer (EN_COURS uniquement)          [ADMIN]
  */
 @RestController
-@RequestMapping("/commandes")
+@RequestMapping("/api/commandes")
 @RequiredArgsConstructor
 public class CommandeController {
 
     private final CommandeService commandeService;
 
     @PostMapping
-    public ResponseEntity<CommandeResponse> create(@Valid @RequestBody CommandeRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(commandeService.create(request));
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<CommandeResponse> create(@Valid @RequestBody CommandeRequest request, Principal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(commandeService.create(request, principal.getName()));
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<CommandeResponse>> findAll(@PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(commandeService.findAllPaged(pageable));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<CommandeResponse> findById(@PathVariable Long id) {
         return ResponseEntity.ok(commandeService.findById(id));
     }
 
     @GetMapping("/client/{clientId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<CommandeResponse>> findByClient(@PathVariable Long clientId) {
         return ResponseEntity.ok(commandeService.findByClient(clientId));
     }
@@ -60,6 +65,7 @@ public class CommandeController {
     }
 
     @PostMapping("/{id}/annuler")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CommandeResponse> annuler(@PathVariable Long id) {
         return ResponseEntity.ok(commandeService.annuler(id));
     }

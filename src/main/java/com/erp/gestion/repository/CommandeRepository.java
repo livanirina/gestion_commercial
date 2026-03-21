@@ -3,11 +3,15 @@ package com.erp.gestion.repository;
 import com.erp.gestion.model.Commande;
 import com.erp.gestion.model.User;
 import com.erp.gestion.model.enums.StatutCommande;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +20,13 @@ import java.util.Optional;
 public interface CommandeRepository extends JpaRepository<Commande, Long> {
 
     Optional<Commande> findByNumero(String numero);
+
+    /**
+     * Liste paginée de commandes avec client et lignes préchargés pour éviter le N+1.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"client", "lignes", "lignes.produit"})
+    Page<Commande> findAll(Pageable pageable);
 
     List<Commande> findByClientId(Long clientId);
 
@@ -61,11 +72,11 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
      * Calculer le chiffre d'affaires total d'un utilisateur
      */
     @Query("SELECT COALESCE(SUM(l.prixUnitaire * l.quantite), 0) FROM Commande c JOIN c.lignes l WHERE c.createdByUser.id = :userId AND c.statut = 'VALIDEE'")
-    Double calculateTotalRevenueByCreatedByUserId(@Param("userId") Long userId);
+    BigDecimal calculateTotalRevenueByCreatedByUserId(@Param("userId") Long userId);
 
     /**
      * Calculer le chiffre d'affaires total (toutes commandes validées)
      */
     @Query("SELECT COALESCE(SUM(l.prixUnitaire * l.quantite), 0) FROM Commande c JOIN c.lignes l WHERE c.statut = 'VALIDEE'")
-    Double calculateTotalRevenue();
+    BigDecimal calculateTotalRevenue();
 }

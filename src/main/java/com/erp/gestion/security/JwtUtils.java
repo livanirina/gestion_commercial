@@ -1,7 +1,9 @@
 package com.erp.gestion.security;
 
 import io.jsonwebtoken.*;
+import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -25,6 +27,20 @@ public class JwtUtils {
 
     @Value("${app.jwt.expiration}")
     private long jwtExpiration;
+
+    @PostConstruct
+    void validateSecretStrength() {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException(
+                "app.jwt.secret is not set. Set the JWT_SECRET environment variable " +
+                "to a Base64-encoded random secret of at least 32 bytes (e.g. `openssl rand -base64 32`).");
+        }
+        // A Base64-encoded 32-byte key is at least 43 chars
+        if (jwtSecret.length() < 43) {
+            throw new IllegalStateException(
+                "app.jwt.secret is too short. Provide a Base64-encoded key of at least 32 bytes.");
+        }
+    }
 
     // ─── Génération ───────────────────────────────────────────────────────────────
 
@@ -81,7 +97,9 @@ public class JwtUtils {
     }
 
     private Key getSigningKey() {
-        byte[] keyBytes = jwtSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        // Decode the Base64-encoded secret to obtain the raw key bytes.
+        // This preserves full entropy — do NOT use getBytes(UTF_8) on a Base64 string.
+        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }

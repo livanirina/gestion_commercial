@@ -353,7 +353,7 @@
                         </div>
                         <div class="form-group">
                             <label for="email">Adresse email</label>
-                            <input type="email" id="email" name="email" placeholder="votre@email.com" required>
+                            <input type="email" id="email" name="email" value="${user.email}" placeholder="votre@email.com">
                         </div>
                     </div>
 

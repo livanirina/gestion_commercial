@@ -21,6 +21,9 @@ import com.erp.gestion.dto.request.CommandeRequest;
 
 import java.math.BigDecimal;
 import java.util.stream.Collectors;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import com.erp.gestion.dto.request.LoginRequest;
 
 @Controller
 @RequiredArgsConstructor
@@ -63,6 +66,41 @@ public class ViewController {
     @GetMapping("/ui/login")
     public String login() {
         return "login";
+    }
+
+    @PostMapping("/ui/login-process")
+    public String processLogin(
+            @RequestParam String username,
+            @RequestParam String password,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes) {
+        try {
+            LoginRequest loginRequest = new LoginRequest();
+            loginRequest.setUsername(username);
+            loginRequest.setPassword(password);
+            
+            var authResponse = authService.login(loginRequest);
+            
+            Cookie jwtCookie = new Cookie("jwt", authResponse.getToken());
+            jwtCookie.setHttpOnly(true);
+            jwtCookie.setPath("/api"); 
+            jwtCookie.setMaxAge(24 * 60 * 60); // 1 day
+            response.addCookie(jwtCookie);
+            
+            return "redirect:/";
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "redirect:/ui/login?error=true";
+        }
+    }
+
+    @GetMapping("/ui/logout")
+    public String processLogout(HttpServletResponse response) {
+        Cookie jwtCookie = new Cookie("jwt", null);
+        jwtCookie.setMaxAge(0);
+        jwtCookie.setPath("/api");
+        response.addCookie(jwtCookie);
+        return "redirect:/ui/login";
     }
 
     @GetMapping("/ui/register")

@@ -71,7 +71,7 @@ class CommandeServiceTest {
             return c;
         });
 
-        CommandeResponse response = commandeService.create(request);
+        CommandeResponse response = commandeService.create(request, "admin");
 
         assertNotNull(response);
         assertTrue(response.getNumero().startsWith("CMD-")); // Check prefix only

@@ -17,6 +17,7 @@ com\erp\gestion\dto\response\ProduitResponse$ProduitResponseBuilder.class
 com\erp\gestion\controller\AdminController.class
 com\erp\gestion\service\FactureService.class
 com\erp\gestion\model\enums\Role.class
+com\erp\gestion\controller\ApiController.class
 com\erp\gestion\service\impl\AuthServiceImpl.class
 com\erp\gestion\dto\response\CommandeResponse$CommandeResponseBuilder.class
 com\erp\gestion\security\JwtAuthenticationFilter.class
@@ -58,7 +59,6 @@ com\erp\gestion\config\OpenApiConfig.class
 com\erp\gestion\dto\response\CommandeResponse.class
 com\erp\gestion\dto\request\RegisterRequest.class
 com\erp\gestion\model\LigneCommande$LigneCommandeBuilder.class
-com\erp\gestion\controller\DebugController.class
 com\erp\gestion\config\ServiceWiringConfig.class
 com\erp\gestion\model\LigneCommande.class
 com\erp\gestion\repository\ClientRepository.class

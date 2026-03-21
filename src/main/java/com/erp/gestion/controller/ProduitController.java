@@ -1,7 +1,10 @@
 package com.erp.gestion.controller;
 
+import com.erp.gestion.dto.request.LoginRequest;
 import com.erp.gestion.dto.request.ProduitRequest;
+import com.erp.gestion.dto.response.AuthResponse;
 import com.erp.gestion.dto.response.ProduitResponse;
+import com.erp.gestion.service.AuthService;
 import com.erp.gestion.service.ProduitService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,15 +18,27 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Contrôleur REST - Produits
+ * Contrôleur REST - Produits + Authentification JWT
  * Base URL : /api/produits
  */
 @RestController
-@RequestMapping("/produits")
+@RequestMapping("/api/produits")
 @RequiredArgsConstructor
 public class ProduitController {
 
     private final ProduitService produitService;
+    private final AuthService authService;
+
+    // Endpoint d'authentification JWT
+    @PostMapping("/auth/login")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        try {
+            AuthResponse response = authService.login(request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(401).build();
+        }
+    }
 
     @GetMapping
     public ResponseEntity<Page<ProduitResponse>> findAll(@PageableDefault(size = 20) Pageable pageable) {

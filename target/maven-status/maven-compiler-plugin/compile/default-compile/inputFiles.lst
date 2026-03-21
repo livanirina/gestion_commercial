@@ -4,10 +4,10 @@ C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\conf
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\config\SecurityConfig.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\config\ServiceWiringConfig.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\AdminController.java
+C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\ApiController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\AuthController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\ClientController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\CommandeController.java
-C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\DebugController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\FactureController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\ProduitController.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\controller\UserController.java
@@ -18,6 +18,7 @@ C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\request\LoginRequest.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\request\ProduitRequest.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\request\RegisterRequest.java
+C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\request\UpdateProfileRequest.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\response\AuthResponse.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\response\ClientResponse.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\dto\response\CommandeResponse.java
@@ -56,4 +57,6 @@ C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\serv
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\impl\FactureServiceImpl.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\impl\ProduitServiceImpl.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\impl\UserDetailsServiceImpl.java
+C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\impl\UserServiceImpl.java
 C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\ProduitService.java
+C:\Users\Mianixx\Documents\gestion_commercial\src\main\java\com\erp\gestion\service\UserService.java

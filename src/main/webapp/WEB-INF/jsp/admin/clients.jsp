@@ -98,6 +98,14 @@
                                 <a href="/api/admin/clients/edit/${client.id}" class="btn" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;">
                                     <i class="fas fa-edit"></i>
                                 </a>
+                                <form method="post" action="/api/admin/clients/delete/${client.id}"
+                                      style="display:inline;"
+                                      onsubmit="return confirm('Supprimer ce client ?');">
+                                    <button type="submit" class="btn"
+                                            style="padding: 0.25rem 0.5rem; font-size: 0.8rem; background:#991b1b;">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     </c:forEach>

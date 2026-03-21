@@ -39,38 +39,31 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
-                // On active les sessions pour la partie JSP
+                // Architecture JWT pure - Stateless
                 .sessionManagement(session ->
-                    session.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                     .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.FORWARD, jakarta.servlet.DispatcherType.ERROR).permitAll()
-                    .requestMatchers("/auth/**", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                    .requestMatchers("/", "/ui/login", "/ui/register", "/ui/css/**", "/ui/js/**").permitAll()
+                    .requestMatchers(
+                        "/auth/**",
+                        "/h2-console/**",
+                        "/swagger-ui/**", "/v3/api-docs/**",
+                        "/ui/login", "/ui/register", "/ui/login-process", "/ui/logout", "/",
+                        "/WEB-INF/jsp/**", "/static/**",
+                        "/error"
+                    ).permitAll()
                     .requestMatchers("/admin/**").hasRole("ADMIN")
                     .requestMatchers("/user/**").hasAnyRole("ADMIN", "USER")
-                    .requestMatchers("/WEB-INF/jsp/**", "/error").permitAll()
                     .anyRequest().authenticated()
                 )
-                .formLogin(form -> form
-                    .loginPage("/ui/login")
-                    .loginProcessingUrl("/ui/login-process")
-                    .defaultSuccessUrl("/", true)
-                    .successHandler((request, response, authentication) -> {
-                        // Redirection personnalisée selon le rôle
-                        boolean isAdmin = authentication.getAuthorities().stream()
-                            .anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN"));
-                        
-                        if (isAdmin) {
-                            response.sendRedirect("/api/admin/dashboard");
-                        } else {
-                            response.sendRedirect("/api/user/dashboard");
-                        }
-                    })
-                    .permitAll()
-                )
+                // Pas de formLogin - JWT uniquement
                 .logout(logout -> logout
-                    .logoutUrl("/ui/logout")
-                    .logoutSuccessUrl("/ui/login?logout")
+                    .logoutUrl("/auth/logout")
+                    .logoutSuccessHandler((request, response, authentication) -> {
+                        response.setStatus(200);
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"message\":\"Déconnexion réussie\"}");
+                    })
                     .permitAll()
                 )
                 .authenticationProvider(authenticationProvider())

@@ -24,7 +24,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(callSuper = false)
+@EqualsAndHashCode(callSuper = false, of = "id") // JPA best practice: equality based on persistent identity only
 public class User extends BaseEntity implements UserDetails {
 
     @Id
