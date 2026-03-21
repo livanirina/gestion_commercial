@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.math.BigDecimal;
 
 /**
@@ -253,9 +254,10 @@ public class AdminController {
     @PostMapping("/orders/save")
     @PreAuthorize("hasRole('ADMIN')")
     public String saveOrder(@ModelAttribute CommandeRequest request, 
+                           Principal principal,
                            RedirectAttributes redirectAttributes) {
         try {
-            commandeService.create(request);
+            commandeService.create(request, principal.getName());
             redirectAttributes.addFlashAttribute("success", "Commande créée avec succès !");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Erreur lors de la commande : " + e.getMessage());

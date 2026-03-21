@@ -85,7 +85,7 @@ public class UserController {
                             Authentication authentication,
                             RedirectAttributes redirectAttributes) {
         try {
-            commandeService.create(request);
+            commandeService.create(request, authentication.getName());
             redirectAttributes.addFlashAttribute("success", "Commande créée avec succès !");
         } catch (Exception e) {
             log.warn("Erreur lors de la création de commande pour '{}': {}", authentication.getName(), e.getMessage());

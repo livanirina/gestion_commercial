@@ -245,12 +245,13 @@ public class ViewController {
         return "commandes-form";
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/ui/commandes/enregistrer")
     public String enregistrerCommande(@ModelAttribute CommandeRequest request, 
+                                     Principal principal,
                                      RedirectAttributes redirectAttributes) {
         try {
-            commandeService.create(request);
+            commandeService.create(request, principal.getName());
             redirectAttributes.addFlashAttribute("success", "Commande enregistrée avec succès !");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("error", "Erreur lors de la commande : " + e.getMessage());
